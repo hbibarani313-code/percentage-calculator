@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Percentage Calculator</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f1f5fa; color: #172642; font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 940px; margin: auto; padding: 48px 18px; }
+  header { margin-bottom: 24px; }
+  h1 { font-size: clamp(1.8rem, 5vw, 2.8rem); line-height: 1.12; margin: 0 0 10px; }
+  p { margin: 0; }
+  header p, .example { color: #465671; }
+  .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  form { padding: 22px; background: white; border: 1px solid #d6dfec; border-radius: 16px; }
+  h2 { margin: 0 0 4px; font-size: 1.25rem; }
+  .example { margin-bottom: 16px; font-size: .9rem; }
+  label { display: block; margin-bottom: 12px; font-weight: 600; }
+  input, button { display: block; width: 100%; min-height: 44px; border-radius: 8px; padding: 9px 12px; font: inherit; }
+  input { margin-top: 4px; border: 1px solid #899ab3; color: inherit; }
+  button { border: 0; background: #244cb5; color: white; font-weight: 650; cursor: pointer; }
+  button:hover { background: #1a3b94; }
+  :focus-visible { outline: 3px solid #4779e6; outline-offset: 3px; }
+  .result { background: #eef4ff; padding: 12px; margin-top: 16px; border-radius: 8px; overflow-wrap: anywhere; }
+  .result:empty { display: none; }
+  .answer { display: block; font-size: 1.3rem; margin-bottom: 4px; }
+  ol { padding-left: 24px; margin: 6px 0 0; }
+  @media (max-width: 650px) {
+    main { padding-top: 28px; }
+    .cards { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Percentage Calculator</h1>
+    <p>Work out marks, discounts, and everyday percentages. See the formula and steps for each answer.</p>
+  </header>
+  <div class="cards">
+    <form id="percentage-of">
+      <h2>Find a percentage of a number</h2>
+      <p class="example">Example: What is 20% of 500?</p>
+      <label>Percentage (%) <input name="first" type="number" inputmode="decimal" step="any" placeholder="20" required></label>
+      <label>Number <input name="second" type="number" inputmode="decimal" step="any" placeholder="500" required></label>
+      <button>Calculate</button>
+      <div class="result" role="status" aria-atomic="true"></div>
+    </form>
+    <form id="what-percent">
+      <h2>Find what percent one number is of another</h2>
+      <p class="example">Example: What percent is 80 out of 100?</p>
+      <label>Part <input name="first" type="number" inputmode="decimal" step="any" placeholder="80" required></label>
+      <label>Total <input name="second" type="number" inputmode="decimal" step="any" placeholder="100" required></label>
+      <button>Calculate</button>
+      <div class="result" role="status" aria-atomic="true"></div>
+    </form>
+  </div>
+</main>
+<script>
+  const formatter = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 12 });
+  function format(value) {
+    const rounded = Number(value.toPrecision(12));
+    const magnitude = Math.abs(rounded);
+    return magnitude !== 0 && (magnitude < 0.000001 || magnitude >= 1e15)
+      ? rounded.toExponential()
+      : formatter.format(rounded);
+  }
+
+  for (const form of document.querySelectorAll("form")) {
+    const result = form.querySelector(".result");
+    form.addEventListener("input", () => result.replaceChildren());
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const first = form.elements.first.valueAsNumber;
+      const second = form.elements.second.valueAsNumber;
+      const percentageOf = form.id === "percentage-of";
+
+      if (!percentageOf && second === 0) {
+        result.textContent = "Enter a total other than zero. You can't divide by zero.";
+        return;
+      }
+
+      const intermediate = percentageOf ? first / 100 : first / second;
+      const multiplier = percentageOf ? second : 100;
+      const answer = intermediate * multiplier;
+      if (!Number.isFinite(answer)) {
+        result.textContent = "This result is too large. Try numbers closer to zero.";
+        return;
+      }
+
+      const suffix = percentageOf ? "" : "%";
+      const heading = document.createElement("strong");
+      heading.className = "answer";
+      heading.textContent = `Answer: ${format(answer)}${suffix}`;
+
+      const formula = document.createElement("p");
+      formula.textContent = percentageOf
+        ? "Formula: (Percentage ÷ 100) × Number"
+        : "Formula: (Part ÷ Total) × 100";
+
+      const steps = document.createElement("ol");
+      const firstStep = document.createElement("li");
+      const divisor = percentageOf ? 100 : second;
+      const divisionSign = Number(format(intermediate).replaceAll(",", "")) === intermediate ? "=" : "≈";
+      firstStep.textContent = `Divide: ${format(first)} ÷ ${format(divisor)} ${divisionSign} ${format(intermediate)}`;
+
+      const secondStep = document.createElement("li");
+      const resultSign = divisionSign === "=" && Number(format(answer).replaceAll(",", "")) === answer ? "=" : "≈";
+      secondStep.textContent = `Multiply: ${format(intermediate)} × ${format(multiplier)} ${resultSign} ${format(answer)}${suffix}`;
+      steps.append(firstStep, secondStep);
+      result.replaceChildren(heading, formula, steps);
+    });
+  }
+</script>
+</body>
+</html>
